@@ -71,29 +71,38 @@ module.exports = async (req, res) => {
         mapaId = nova.id;
       }
 
-      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
       const siteUrl = (process.env.SITE_URL || `https://${req.headers.host}`).replace(/\/$/, "");
 
-      const session = await stripe.checkout.sessions.create({
-        mode: "payment",
-        customer_email: vysledek.email || undefined,
-        line_items: [{
-          quantity: 1,
-          price_data: {
-            currency: "czk",
-            unit_amount: CENA_HALERE,
-            product_data: {
-              name: "Mapa života — Oáza Adamanthea",
-              description: `Osobní mapa duše pro ${vysledek.name} (${vysledek.final_type})`,
+      // Chybu při otevírání platby zapíšeme k záznamu mapy, ať je vidět v adminu a v databázi.
+      let session;
+      try {
+        const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+        session = await stripe.checkout.sessions.create({
+          mode: "payment",
+          customer_email: vysledek.email || undefined,
+          line_items: [{
+            quantity: 1,
+            price_data: {
+              currency: "czk",
+              unit_amount: CENA_HALERE,
+              product_data: {
+                name: "Mapa života — Oáza Adamanthea",
+                description: `Osobní mapa duše pro ${vysledek.name} (${vysledek.final_type})`,
+              },
             },
-          },
-        }],
-        metadata: { mapa_id: mapaId, kod },
-        success_url: `${siteUrl}/dekujeme?m=${mapaId}`,
-        cancel_url: `${siteUrl}/?kod=${encodeURIComponent(kod)}`,
-      });
+          }],
+          metadata: { mapa_id: mapaId, kod },
+          success_url: `${siteUrl}/dekujeme?m=${mapaId}`,
+          cancel_url: `${siteUrl}/?kod=${encodeURIComponent(kod)}`,
+        });
+      } catch (eStripe) {
+        await db.from("mapy")
+          .update({ error_detail: `Platba se neotevřela: ${String(eStripe.message || eStripe).slice(0, 400)}` })
+          .eq("id", mapaId);
+        throw eStripe;
+      }
 
-      await db.from("mapy").update({ payment_id: session.id }).eq("id", mapaId);
+      await db.from("mapy").update({ payment_id: session.id, error_detail: null }).eq("id", mapaId);
 
       return res.status(200).json({ url: session.url });
     }
