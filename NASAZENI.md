@@ -2,13 +2,6 @@
 
 Samostatný Vercel projekt (jako `prihlaska-pyramidy`). Soubory jsou v **rootu repa** — žádný podadresář jako u `oaza-web/`.
 
-## ⚠️ Než pustíš kampaň
-
-`lib/questions.js` je zatím z **19otázkové verze** kvízu — produkce má 20 otázek Fáze 1.
-Nasadit a otestovat platbu můžeš hned, ale **kampaň nepouštěj**, dokud nedodám finální
-`questions.js` z produkčního `index.html` kvízu. S 19 otázkami by se odpovědi Fáze 1
-dekódovaly posunutě.
-
 ## 1. Repo + Vercel
 
 1. Nové GitHub repo `lukassirael-stack/mapa-zivota`, nahraj celý obsah balíku (bez `node_modules`).
@@ -58,7 +51,7 @@ automaticky. Odesílatel: `info@oaza-adamanthea.cz`.
 Kdyby generování spadlo: `/admin` ukáže status `error` s detailem, tlačítko
 **⟳ Vygenerovat** to spustí znovu.
 
-## 6. Kampaň (až po finálním questions.js)
+## 6. Kampaň
 
 1. Brevo → **Contacts → Import** → `brevo-kampan-mapa-zivota.csv` (68 kontaktů, tvoje
    3 testovací adresy jsou vyřazené). Atributy: `JMENO`, `OSLOVENI`, `CELE_JMENO`, `KOD`, `ODKAZ`.
@@ -71,7 +64,7 @@ Kdyby generování spadlo: `/admin` ukáže status `error` s detailem, tlačítk
 
 ```
 odkaz s kódem → stránka pozná jménem → Stripe Checkout 444 Kč
-→ webhook (raw-body verifikace) → mapa se generuje na pozadí (Sonnet 4.6)
+→ webhook (raw-body verifikace) → mapa se generuje na pozadí (Sonnet 5.5; jiný model přes env `MAPA_MODEL`)
 → uloží se do `mapy` → Brevo e-mail (odkaz + PDF) → děkovná stránka nabídne zobrazení
 ```
 
@@ -79,4 +72,7 @@ odkaz s kódem → stránka pozná jménem → Stripe Checkout 444 Kč
 - Kdo dělal kvíz před ukládáním odpovědí (20 lidí), platbu neuvidí — stránka je
   odkáže na `oaza.adamanthea@gmail.com`.
 - Ascendent se počítá jen při známém čase narození + místě z vestavěné tabulky
-  ~150 CZ/SK měst; jinak mapa běží bez něj (9 lidí z 68 nemá čas).
+  ~290 CZ/SK měst; jinak mapa běží bez něj.
+- `lib/questions.js` drží znění otázek, na které absolventi odpovídali (verze kvízu
+  12. 4. – 17. 8. 2026). Odpovědi, které na otázky přesně nesedí, mapu zastaví ve stavu `error`.
+- Planetární cykly se počítají ze skutečných poloh planet (`lib/efemeridy.js`).
