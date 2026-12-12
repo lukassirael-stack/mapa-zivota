@@ -10,11 +10,16 @@ function normKod(k) {
   return String(k || "").trim().toUpperCase();
 }
 
+// Kód může mít v `results` víc záznamů (kvíz dokončený dvakrát): bere se nejnovější s odpověďmi,
+// a když žádný odpovědi nemá, nejnovější vůbec (stránka pak ukáže hlášku o chybějících odpovědích).
 async function najdiVysledek(db, kod) {
-  const { data } = await db.from("results")
-    .select("code, name, email, final_type, answers")
-    .eq("code", kod)
-    .maybeSingle();
+  const sloupce = "code, name, email, final_type, answers";
+  const { data: sOdpovedmi } = await db.from("results").select(sloupce).eq("code", kod)
+    .not("answers", "is", null)
+    .order("completed_at", { ascending: false }).limit(1).maybeSingle();
+  if (sOdpovedmi) return sOdpovedmi;
+  const { data } = await db.from("results").select(sloupce).eq("code", kod)
+    .order("completed_at", { ascending: false }).limit(1).maybeSingle();
   return data || null;
 }
 
