@@ -1,7 +1,13 @@
 {
   "cleanUrls": true,
   "functions": {
-    "api/stripe-webhook.js": { "maxDuration": 300 },
-    "api/admin.js": { "maxDuration": 300 }
+    "api/stripe-webhook.js": {
+      "maxDuration": 300,
+      "includeFiles": "fonts/**"
+    },
+    "api/admin.js": {
+      "maxDuration": 300,
+      "includeFiles": "fonts/**"
+    }
   }
 }
