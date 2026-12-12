@@ -1,10 +1,11 @@
 // GET  /api/checkout?kod=HVEZDA-XXXXX → info pro landing (jméno, rod, stav mapy)
-// POST /api/checkout {kod}            → vytvoří/najde záznam v `mapy` a Stripe Checkout session (444 Kč)
+// POST /api/checkout {kod, mena}      → vytvoří/najde záznam v `mapy` a Stripe Checkout session (444 Kč nebo 17,77 €)
 
 const Stripe = require("stripe");
 const { supabase } = require("../lib/db");
 
-const CENA_HALERE = 44400; // 444 Kč
+// Cena v nejmenších jednotkách měny: 444 Kč nebo 17,77 €. Měnu si člověk volí na stránce.
+const CENY = { czk: 44400, eur: 1777 };
 
 function normKod(k) {
   return String(k || "").trim().toUpperCase();
@@ -54,6 +55,7 @@ module.exports = async (req, res) => {
       if (!/^HVEZDA-[A-Z0-9]{4,8}$/.test(kod)) {
         return res.status(400).json({ error: "neplatny_kod" });
       }
+      const mena = String(body.mena || "czk").toLowerCase() === "eur" ? "eur" : "czk";
       const vysledek = await najdiVysledek(db, kod);
       if (!vysledek) return res.status(404).json({ error: "nenalezen" });
       if (!vysledek.answers) return res.status(409).json({ error: "bez_odpovedi" });
@@ -88,15 +90,15 @@ module.exports = async (req, res) => {
           line_items: [{
             quantity: 1,
             price_data: {
-              currency: "czk",
-              unit_amount: CENA_HALERE,
+              currency: mena,
+              unit_amount: CENY[mena],
               product_data: {
                 name: "Mapa života — Oáza Adamanthea",
                 description: `Osobní mapa duše pro ${vysledek.name} (${vysledek.final_type})`,
               },
             },
           }],
-          metadata: { mapa_id: mapaId, kod },
+          metadata: { mapa_id: mapaId, kod, mena },
           success_url: `${siteUrl}/dekujeme?m=${mapaId}`,
           cancel_url: `${siteUrl}/?kod=${encodeURIComponent(kod)}`,
         });
