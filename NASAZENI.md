@@ -63,7 +63,7 @@ Kdyby generování spadlo: `/admin` ukáže status `error` s detailem, tlačítk
 ## Jak to celé běží
 
 ```
-odkaz s kódem → stránka pozná jménem → Stripe Checkout 444 Kč
+odkaz s kódem → stránka pozná jménem → volba měny → Stripe Checkout 444 Kč nebo 17,77 €
 → webhook (raw-body verifikace) → mapa se generuje na pozadí (Sonnet 5.5; jiný model přes env `MAPA_MODEL`)
 → uloží se do `mapy` → Brevo e-mail (odkaz + PDF) → děkovná stránka nabídne zobrazení
 ```

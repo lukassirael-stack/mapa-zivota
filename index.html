@@ -49,6 +49,13 @@
   button.cta:hover{transform:translateY(-2px);box-shadow:0 18px 44px rgba(212,175,106,.42);filter:brightness(1.05)}
   button.cta:disabled{opacity:.5;cursor:default;transform:none;box-shadow:none}
   .price{font-family:'Cinzel',serif;color:var(--gold);font-size:14px;letter-spacing:.2em;margin-top:14px}
+  .mena{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:0 auto 20px}
+  .mena .mena-lbl{font-family:'Cinzel',serif;font-size:11px;letter-spacing:.18em;color:var(--text-soft)}
+  .mena button{font-family:'Cinzel',serif;font-size:15px;letter-spacing:.08em;cursor:pointer;min-width:112px;
+    padding:10px 18px;border-radius:999px;border:1px solid var(--panel-border);background:rgba(7,11,28,.5);color:var(--text-soft);
+    transition:border-color .18s ease, color .18s ease, background .18s ease}
+  .mena button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold-bright);background:rgba(212,175,106,.14)}
+  .mena button:focus-visible{outline:2px solid var(--gold-bright);outline-offset:2px}
   input.kod{
     width:100%;max-width:340px;background:rgba(7,11,28,.6);border:1px solid var(--panel-border);
     color:var(--gold-bright);font-family:'Cinzel',serif;letter-spacing:.2em;text-align:center;
@@ -98,8 +105,13 @@
       Mapa života z nich utká <strong>časovou osu tvé duše</strong> — sedmileté cykly, lekce,
       výzvy, dary a konkrétní cestu vpřed pro období, ve kterém právě stojíš.</p>
     <div class="card" id="profilKarta"></div>
+    <div class="mena" role="group" aria-label="Měna platby">
+      <span class="mena-lbl">PLATBA V</span>
+      <button type="button" data-mena="czk" aria-pressed="true">444 Kč</button>
+      <button type="button" data-mena="eur" aria-pressed="false">17,77 €</button>
+    </div>
     <button class="cta" id="zaplatitBtn">✦ Odemknout mou Mapu života</button>
-    <div class="price">444 KČ · PLATBA KARTOU · MAPA DO PÁR MINUT E-MAILEM</div>
+    <div class="price"><span id="cenaText">444 KČ</span> · PLATBA KARTOU · MAPA DO PÁR MINUT E-MAILEM</div>
     <p class="note">✦ Každá mapa se skládá automaticky na míru tvým odpovědím z kvízu a tvému datu narození.<br>
       Platbou souhlasíš s <a href="https://oaza-adamanthea.cz/obchodni-podminky" target="_blank" rel="noopener">obchodními podmínkami</a>
       a s okamžitým dodáním mapy e-mailem.</p>
@@ -126,6 +138,21 @@
 const $=(id)=>document.getElementById(id);
 const loading=$('loading'), msg=$('msg'), vstup=$('vstup'), nabidka=$('nabidka');
 let aktualniKod=null;
+
+/* měna platby: koruny, nebo eura (předvolba eur přes ?mena=eur nebo slovenský prohlížeč) */
+const CENY_TEXT={czk:'444 KČ',eur:'17,77 €'};
+let mena='czk';
+function nastavMenu(m){
+  mena=(m==='eur')?'eur':'czk';
+  document.querySelectorAll('.mena button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.mena===mena)));
+  $('cenaText').textContent=CENY_TEXT[mena];
+}
+document.querySelectorAll('.mena button').forEach(b=>b.addEventListener('click',()=>nastavMenu(b.dataset.mena)));
+(function(){
+  const zUrl=(new URLSearchParams(location.search).get('mena')||'').toLowerCase();
+  if(zUrl==='eur' || zUrl==='czk') nastavMenu(zUrl);
+  else if((navigator.language||'').toLowerCase().startsWith('sk')) nastavMenu('eur');
+})();
 
 function ukazMsg(text, typ){ msg.textContent=text; msg.className='msg on '+typ; }
 function skryjMsg(){ msg.className='msg'; }
@@ -169,7 +196,7 @@ $('kodInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('pokracovatBtn
 $('zaplatitBtn').addEventListener('click',async()=>{
   const btn=$('zaplatitBtn'); btn.disabled=true; skryjMsg();
   try{
-    const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kod:aktualniKod})});
+    const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kod:aktualniKod, mena})});
     const d=await r.json();
     if(r.ok && d.url){ location.href=d.url; return; }
     if(d.error==='uz_zaplaceno'){ location.href='/dekujeme?m='+d.mapaId; return; }
